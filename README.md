@@ -1,4 +1,4 @@
-# Nouvelles du monde — application Android
+gep# Nouvelles du monde — application Android
 
 Application Android en français qui affiche les nouvelles du monde entier :
 international, Europe, Amériques, Asie-Pacifique, Afrique, Moyen-Orient,
