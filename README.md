@@ -10,6 +10,13 @@ Un flux en échec est simplement ignoré, les autres s'affichent quand même.
 Fonctions : images des articles, mode sombre, recherche par mot-clé,
 filtres par catégorie, actualisation à l'ouverture et bouton « Actualiser »,
 notification quotidienne à 9 h et alertes pour les grosses actualités.
+
+Version 1.1 : onglet « Carte du monde » — carte interactive dessinée en
+natif (fonctionne hors-ligne, sans clé API) : pincer pour zoomer, glisser
+pour déplacer, double-toucher pour recentrer, et toucher une région
+(Europe, Amériques, Asie-Pacifique, Afrique, Moyen-Orient, Monde) pour
+afficher ses actualités. Le nombre d'articles de chaque région est
+indiqué sur son marqueur.
 Toucher un article l'ouvre dans le navigateur.
 
 ## Compiler via GitHub Actions

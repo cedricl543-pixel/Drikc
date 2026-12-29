@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -58,6 +59,11 @@ class MainActivity : Activity() {
     private var recherche: String = ""
     private var heureMaj: String = ""
     private val boutonsRegion = mutableMapOf<String, Button>()
+    private var carteView: CarteView? = null
+    private var conteneurCarte: LinearLayout? = null
+    private var boutonOngletArticles: Button? = null
+    private var boutonOngletCarte: Button? = null
+    private var ecranCarte: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -148,6 +154,23 @@ class MainActivity : Activity() {
             ),
         )
         racine.addView(barreBoutons)
+
+        // Onglets « Articles » / « Carte interactive ».
+        val barreOnglets = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(10), 0, 0)
+        }
+        boutonOngletArticles = Button(this).apply {
+            text = "Articles"
+            setOnClickListener { montrerEcran(false) }
+        }
+        boutonOngletCarte = Button(this).apply {
+            text = "Carte du monde"
+            setOnClickListener { montrerEcran(true) }
+        }
+        barreOnglets.addView(boutonOngletArticles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+        barreOnglets.addView(boutonOngletCarte, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        racine.addView(barreOnglets)
 
         // Recherche par mot-clé, avec bouton pour effacer.
         val barreRecherche = LinearLayout(this).apply {
@@ -259,16 +282,61 @@ class MainActivity : Activity() {
                 }
             }
         }
-        racine.addView(
-            liste,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
-            ),
-        )
+        // Zone de contenu : liste d'articles ou carte interactive.
+        val contenu = FrameLayout(this)
+        contenu.addView(liste, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        val aideCarte = TextView(this).apply {
+            text = "Touche une région de la carte pour voir ses actualités. Pince pour zoomer, glisse pour déplacer, double-touche pour recentrer."
+            textSize = 13f
+            setTextColor(palette.texteSecondaire)
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        carteView = CarteView(this).apply {
+            couleurOcean = if (modeSombre) Color.parseColor("#0B2A4A") else Color.parseColor("#BFE3F5")
+            couleurTerre = if (modeSombre) Color.parseColor("#2E7D5B") else Color.parseColor("#7FBF9B")
+            couleurBordure = if (modeSombre) Color.parseColor("#0B2A1E") else Color.parseColor("#3E7A57")
+            couleurMarqueur = palette.accent
+            couleurTexte = palette.texte
+            comptes = tousLesArticles.groupingBy { it.region }.eachCount()
+            onRegionChoisie = { region ->
+                regionChoisie = region
+                majBoutonsRegion()
+                afficherArticles()
+                montrerEcran(false)
+                Toast.makeText(this@MainActivity, "Actualités : $region", Toast.LENGTH_SHORT).show()
+            }
+        }
+        conteneurCarte = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (ecranCarte) View.VISIBLE else View.GONE
+            addView(aideCarte)
+            addView(carteView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        contenu.addView(conteneurCarte, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        liste.visibility = if (ecranCarte) View.GONE else View.VISIBLE
+        racine.addView(contenu, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        majOnglets()
 
         setContentView(racine)
+    }
+
+    private fun montrerEcran(carte: Boolean) {
+        ecranCarte = carte
+        conteneurCarte?.visibility = if (carte) View.VISIBLE else View.GONE
+        if (::liste.isInitialized) liste.visibility = if (carte) View.GONE else View.VISIBLE
+        majOnglets()
+    }
+
+    private fun majOnglets() {
+        boutonOngletArticles?.apply {
+            setBackgroundColor(if (!ecranCarte) palette.accent else palette.carte)
+            setTextColor(if (!ecranCarte && modeSombre) palette.fond else if (!ecranCarte) Color.WHITE else palette.texte)
+        }
+        boutonOngletCarte?.apply {
+            setBackgroundColor(if (ecranCarte) palette.accent else palette.carte)
+            setTextColor(if (ecranCarte && modeSombre) palette.fond else if (ecranCarte) Color.WHITE else palette.texte)
+        }
     }
 
     private fun majBoutonsRegion() {
@@ -307,6 +375,7 @@ class MainActivity : Activity() {
     }
 
     private fun afficherArticles() {
+        carteView?.comptes = tousLesArticles.groupingBy { it.region }.eachCount()
         val motCle = AlertWorker.normaliser(recherche.trim())
         val filtres = tousLesArticles.filter { article ->
             (regionChoisie == "Tout" || article.region == regionChoisie) &&
