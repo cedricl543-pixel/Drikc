@@ -1,4 +1,4 @@
-name: Compiler l'APK Android
+fgname: Compiler l'APK Android
 
 on:
   push:
