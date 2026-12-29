@@ -1,0 +1,23 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# APK et bundles générés
+*.apk
+*.aab
+*.ap_
+
+# Signature (ne jamais versionner les clés)
+*.jks
+*.keystore
+keystore.properties
+
+# Système
+.DS_Store
